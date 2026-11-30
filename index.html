@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>gif4mcu: fit any GIF onto a tiny screen</title>
+<meta name="description" content="Resize, crop, round and compress animated GIFs for ESP32, RP2040 and Arduino displays, and export a C header. Runs in your browser.">
+<style>
+  :root { --bg:#f6f5f2; --card:#ffffff; --ink:#16171a; --muted:#5d5f66; --line:#e2e1dc; --accent:#0b6bcb; --ok:#1a7f37; --warn:#b54708; --screen:#0d0e10; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#111214; --card:#1a1b1e; --ink:#eeeef0; --muted:#a3a5ad; --line:#2c2d31; --accent:#4c9dff; --ok:#3fb950; --warn:#f0a35e; } }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1080px; margin: 0 auto; padding: 28px 18px 48px; }
+  header { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
+  h1 { font-size: 30px; margin: 0; letter-spacing: -0.5px; }
+  h1 span { color: var(--accent); }
+  .tag { color: var(--muted); margin: 0; flex: 1 1 300px; }
+  header a { color: var(--accent); font-weight: 600; text-decoration: none; }
+  .grid { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
+  .settings { flex: 1 1 320px; display: flex; flex-direction: column; gap: 14px; }
+  .result { flex: 999 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+  label, .lbl { font-weight: 600; font-size: 14px; display: block; margin-bottom: 6px; }
+  .drop { border: 2px dashed var(--line); border-radius: 14px; padding: 22px 14px; text-align: center; cursor: pointer; transition: border-color .15s, background .15s; }
+  .drop.over, .drop:focus-within { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+  .drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .drop strong { display: block; font-size: 16px; }
+  .drop small { color: var(--muted); }
+  select, input[type=number], input[type=text] { width: 100%; font: inherit; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); min-height: 44px; }
+  .row { display: flex; gap: 10px; }
+  .row > * { flex: 1; min-width: 0; }
+  .seg { display: flex; gap: 4px; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 4px; }
+  .seg button { flex: 1; min-height: 38px; border: 0; border-radius: 9px; font: inherit; font-size: 14px; background: transparent; color: var(--ink); cursor: pointer; }
+  .seg button[aria-pressed=true] { background: var(--card); font-weight: 700; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  input[type=color] { width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 10px; padding: 2px; background: var(--bg); }
+  .check { display: flex; align-items: center; gap: 8px; font-weight: 500; min-height: 32px; }
+  .check input { width: 18px; height: 18px; accent-color: var(--accent); }
+  .btn { font: inherit; font-weight: 700; border-radius: 999px; padding: 0 18px; min-height: 44px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .btn.pri { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn[aria-disabled=true] { opacity: .45; pointer-events: none; }
+  .screens { display: flex; gap: 18px; flex-wrap: wrap; }
+  .screens figure { margin: 0; flex: 1 1 200px; min-width: 0; }
+  .screens figcaption { font-size: 13px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+  .bezel { background: var(--screen); border-radius: 18px; padding: 14px; display: grid; place-items: center; min-height: 220px; }
+  .bezel img { max-width: 100%; max-height: 360px; image-rendering: pixelated; display: block; }
+  .bezel .ph { color: #8a8c93; font-size: 14px; text-align: center; padding: 30px 10px; }
+  .stats { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14px; }
+  .stats b { font-variant-numeric: tabular-nums; }
+  .ok { color: var(--ok); font-weight: 700; }
+  .warn { color: var(--warn); font-weight: 700; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  pre { margin: 0; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 12px; overflow-x: auto; font-size: 12.5px; line-height: 1.45; }
+  .bar { height: 4px; border-radius: 4px; background: var(--line); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 30%; background: var(--accent); animation: slide 1s infinite ease-in-out; }
+  @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+  .note { color: var(--muted); font-size: 13px; margin: 0; }
+  footer { margin-top: 28px; color: var(--muted); font-size: 13px; }
+  footer a { color: inherit; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>gif<span>4</span>mcu</h1>
+    <p class="tag">Fit any GIF onto a tiny screen: exact size, rounded corners, under your flash budget, exported as a C header.</p>
+    <a href="https://github.com/martinadrien-boop/gif4mcu">GitHub</a>
+  </header>
+
+  <div class="grid">
+    <section class="card settings" aria-label="Settings">
+      <div>
+        <label class="drop" id="drop">
+          <input type="file" id="file" accept="image/gif">
+          <strong>Drop a GIF here</strong>
+          <small>or tap to choose a file</small>
+        </label>
+        <div style="margin-top:8px"><button type="button" class="btn" id="sample" style="width:100%">Try with a sample</button></div>
+      </div>
+
+      <div>
+        <label for="display">Screen</label>
+        <select id="display"></select>
+      </div>
+      <div class="row">
+        <div><label for="w">Width</label><input type="number" id="w" min="8" max="1024" value="240"></div>
+        <div><label for="h">Height</label><input type="number" id="h" min="8" max="1024" value="240"></div>
+      </div>
+
+      <div>
+        <span class="lbl" id="fitL">Fit</span>
+        <div class="seg" role="group" aria-labelledby="fitL" id="fit">
+          <button type="button" data-v="cover" aria-pressed="true">Crop to fill</button>
+          <button type="button" data-v="contain" aria-pressed="false">Letterbox</button>
+          <button type="button" data-v="fill" aria-pressed="false">Stretch</button>
+        </div>
+      </div>
+
+      <div>
+        <label for="radius">Corner radius: <span id="radiusV">0</span> px</label>
+        <input type="range" id="radius" min="0" max="120" value="0">
+        <label class="check"><input type="checkbox" id="round"> Round screen (circle)</label>
+      </div>
+
+      <div class="row">
+        <div><label for="maxkb">Max size (KB)</label><input type="number" id="maxkb" min="1" value="200"></div>
+        <div><label for="maxframes">Max frames</label><input type="number" id="maxframes" min="1" placeholder="all"></div>
+      </div>
+      <div class="row" style="align-items:flex-end">
+        <div><label for="name">C array name</label><input type="text" id="name" value="anim_gif" spellcheck="false"></div>
+        <div style="flex:0 0 auto"><label for="bg">Background</label><input type="color" id="bg" value="#000000"></div>
+      </div>
+      <p class="note">Everything runs in your browser. Your GIF is never uploaded.</p>
+    </section>
+
+    <section class="result" aria-label="Result">
+      <div class="card" style="display:flex;flex-direction:column;gap:14px">
+        <div class="screens">
+          <figure><figcaption>Original</figcaption><div class="bezel" id="inBox"><div class="ph">No GIF yet</div></div></figure>
+          <figure><figcaption>On your screen</figcaption><div class="bezel" id="outBox"><div class="ph">The result appears here</div></div></figure>
+        </div>
+        <div class="bar" id="busy" hidden><i></i></div>
+        <div class="stats" id="stats" aria-live="polite"></div>
+        <div class="actions">
+          <a class="btn pri" id="dlGif" aria-disabled="true" download="anim.gif" href="#">Download .gif</a>
+          <a class="btn" id="dlH" aria-disabled="true" download="anim_gif.h" href="#">Download .h</a>
+        </div>
+      </div>
+      <div class="card">
+        <span class="lbl">Play it on an ESP32 (TFT_eSPI + AnimatedGIF)</span>
+        <pre id="code"></pre>
+        <p class="note" style="margin-top:8px">Full example with transparency support in <code>examples/arduino-tft_espi</code>.</p>
+      </div>
+    </section>
+  </div>
+
+  <footer>gif4mcu is open source (MIT). Made for makers who put GIFs on ESP32, RP2040 and Arduino screens.</footer>
+</main>
+
+<script type="module">
+// The library is loaded once as text and used both here and in a background worker.
+// (tools/bundle.mjs replaces the block between the markers to make a single offline file.)
+let lib, sampleAnimation, workerSource;
+// LOADER-START
+{
+  const SRC = await (await fetch("./src/index.js")).text();
+  const SAMPLE = await (await fetch("./src/sample.js")).text();
+  const NAMES = ["decode", "encode", "resize", "roundCorners", "dropFrames", "fitToScreen", "toCHeader", "DISPLAYS"];
+  const body = SRC.replace(/^export /gm, "");
+  lib = new Function(body + "\nreturn {" + NAMES.join(",") + "};")();
+  sampleAnimation = new Function(SAMPLE.replace(/^export /gm, "") + "\nreturn sampleAnimation;")();
+  workerSource = body;
+}
+// LOADER-END
+const workerCode = "const lib = (function(){" + workerSource + "\nreturn {fitToScreen};})();\n" +
+  "self.onmessage = async (e) => { const { id, input, options } = e.data;\n" +
+  "  try { const r = await lib.fitToScreen(input, Object.assign({}, options, { onProgress: (s) => self.postMessage({ id, progress: s }) }));\n" +
+  "    self.postMessage({ id, result: r }, [r.bytes.buffer]); } catch (err) { self.postMessage({ id, error: String(err && err.message || err) }); } };";
+// Heavy work runs in a worker so the page stays smooth; if workers are not allowed, it runs here.
+let worker = null;
+try { worker = new Worker(URL.createObjectURL(new Blob([workerCode], { type: "text/javascript" }))); worker.onerror = () => { worker = null; }; } catch (e) { worker = null; }
+function startJob(id, input, options) {
+  if (worker) { worker.postMessage({ id, input, options }); return; }
+  lib.fitToScreen(input, Object.assign({}, options, { onProgress: (s) => onJob({ id, progress: s }) }))
+    .then((r) => onJob({ id, result: r }), (err) => onJob({ id, error: String(err && err.message || err) }));
+}
+
+const $ = (id) => document.getElementById(id);
+const state = { bytes: null, fit: "cover", job: 0, outUrl: null, hUrl: null };
+
+// Screen presets
+const sel = $("display");
+for (const d of lib.DISPLAYS) { const o = document.createElement("option"); o.value = d.id; o.textContent = d.name + " · " + d.width + "×" + d.height; sel.appendChild(o); }
+const custom = document.createElement("option"); custom.value = "custom"; custom.textContent = "Custom size"; sel.appendChild(custom);
+sel.value = "st7789-240";
+sel.addEventListener("change", () => {
+  const d = lib.DISPLAYS.find((x) => x.id === sel.value);
+  if (d) { $("w").value = d.width; $("h").value = d.height; $("round").checked = !!d.round; }
+  syncRadius(); run();
+});
+["w", "h"].forEach((id) => $(id).addEventListener("input", () => { sel.value = "custom"; syncRadius(); run(); }));
+
+document.querySelectorAll("#fit button").forEach((b) => b.addEventListener("click", () => {
+  state.fit = b.dataset.v;
+  document.querySelectorAll("#fit button").forEach((x) => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+  run();
+}));
+function syncRadius() {
+  const w = +$("w").value || 1, h = +$("h").value || 1, max = Math.floor(Math.min(w, h) / 2);
+  $("radius").max = max;
+  if ($("round").checked) $("radius").value = max;
+  $("radius").disabled = $("round").checked;
+  $("radiusV").textContent = $("radius").value;
+}
+$("radius").addEventListener("input", () => { $("radiusV").textContent = $("radius").value; run(); });
+$("round").addEventListener("change", () => { syncRadius(); run(); });
+["maxkb", "maxframes", "bg"].forEach((id) => $(id).addEventListener("change", run));
+$("name").addEventListener("input", () => { updateCode(); if (state.last) makeHeader(state.last); });
+
+// Input: drop, pick, or sample
+const drop = $("drop");
+["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", (e) => { const f = e.dataTransfer.files[0]; if (f) load(f); });
+$("file").addEventListener("change", (e) => { const f = e.target.files[0]; if (f) load(f); });
+$("sample").addEventListener("click", () => {
+  const a = sampleAnimation();
+  setInput(lib.encode(a.frames, a.width, a.height, { colors: 256 }), "sample");
+});
+async function load(file) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (String.fromCharCode(...bytes.subarray(0, 3)) !== "GIF") { $("stats").innerHTML = '<span class="warn">That file is not a GIF.</span>'; return; }
+  setInput(bytes, file.name.replace(/\.gif$/i, ""));
+}
+function setInput(bytes, name) {
+  state.bytes = bytes;
+  $("name").value = (name.replace(/[^A-Za-z0-9_]/g, "_").replace(/^([0-9])/, "_$1") || "anim") + "_gif";
+  const url = URL.createObjectURL(new Blob([bytes], { type: "image/gif" }));
+  $("inBox").innerHTML = ""; const img = new Image(); img.src = url; img.alt = "Original GIF"; $("inBox").appendChild(img);
+  try { const d = lib.decode(bytes); state.info = d.width + "×" + d.height + ", " + d.sourceFrames + " frames, " + kb(bytes.length); } catch (e) { state.info = ""; }
+  run();
+}
+const kb = (n) => (n / 1024).toFixed(n < 10240 ? 1 : 0) + " KB";
+const hex = (s) => { const v = parseInt(s.slice(1), 16); return [v >> 16, (v >> 8) & 255, v & 255]; };
+
+let timer = null;
+function run() { clearTimeout(timer); timer = setTimeout(convert, 250); }
+function convert() {
+  if (!state.bytes) { updateCode(); return; }
+  const id = ++state.job;
+  $("busy").hidden = false;
+  $("stats").textContent = "Working…";
+  const options = {
+    width: Math.max(8, Math.min(1024, +$("w").value || 240)), height: Math.max(8, Math.min(1024, +$("h").value || 240)),
+    fit: state.fit, radius: +$("radius").value, background: hex($("bg").value),
+    maxBytes: +$("maxkb").value > 0 ? +$("maxkb").value * 1024 : undefined,
+    maxFrames: +$("maxframes").value > 0 ? +$("maxframes").value : undefined,
+  };
+  startJob(id, state.bytes.slice(0), options);
+}
+if (worker) worker.onmessage = (e) => onJob(e.data);
+function onJob(m) {
+  if (m.id !== state.job) return;
+  if (m.progress) { $("stats").textContent = "Working… " + m.progress; return; }
+  $("busy").hidden = true;
+  if (m.error) { $("stats").innerHTML = '<span class="warn"></span>'; $("stats").firstChild.textContent = "Could not read this GIF: " + m.error; return; }
+  const r = m.result; state.last = r;
+  if (state.outUrl) URL.revokeObjectURL(state.outUrl);
+  state.outUrl = URL.createObjectURL(new Blob([r.bytes], { type: "image/gif" }));
+  $("outBox").innerHTML = ""; const img = new Image(); img.src = state.outUrl; img.alt = "Converted GIF"; img.width = r.width; img.height = r.height; $("outBox").appendChild(img);
+  const fit = r.fits ? '<span class="ok">fits</span>' : '<span class="warn">still too big: try fewer frames or a smaller size</span>';
+  $("stats").innerHTML = "<span><b>" + r.width + "×" + r.height + "</b></span><span><b>" + r.frames + "</b> frames</span><span><b>" + r.colors + "</b> colours</span><span><b>" + kb(r.bytes.length) + "</b> " + fit + "</span>" +
+    (state.info ? '<span class="note">from ' + state.info + "</span>" : "");
+  const g = $("dlGif"); g.href = state.outUrl; g.download = $("name").value.replace(/_gif$/, "") + "-" + r.width + "x" + r.height + ".gif"; g.setAttribute("aria-disabled", "false");
+  makeHeader(r); updateCode();
+}
+function makeHeader(r) {
+  const name = $("name").value.replace(/[^A-Za-z0-9_]/g, "_") || "anim_gif";
+  if (state.hUrl) URL.revokeObjectURL(state.hUrl);
+  state.hUrl = URL.createObjectURL(new Blob([lib.toCHeader(r.bytes, name, { width: r.width, height: r.height })], { type: "text/plain" }));
+  const h = $("dlH"); h.href = state.hUrl; h.download = name + ".h"; h.setAttribute("aria-disabled", "false");
+}
+function updateCode() {
+  const n = $("name").value.replace(/[^A-Za-z0-9_]/g, "_") || "anim_gif";
+  $("code").textContent =
+    '#include <TFT_eSPI.h>\n#include <AnimatedGIF.h>\n#include "' + n + '.h"\n\nTFT_eSPI tft;\nAnimatedGIF gif;\nuint16_t line[480];\n\n' +
+    "void GIFDraw(GIFDRAW *d) {\n  for (int x = 0; x < d->iWidth; x++) line[x] = d->pPalette[d->pPixels[x]];\n  tft.setAddrWindow(d->iX, d->iY + d->y, d->iWidth, 1);\n  tft.pushPixels(line, d->iWidth);\n}\n\n" +
+    "void setup() { tft.begin(); gif.begin(BIG_ENDIAN_PIXELS); }\n\n" +
+    "void loop() {\n  if (gif.open((uint8_t *)" + n + ", " + n + "_len, GIFDraw)) {\n    tft.startWrite();\n    while (gif.playFrame(true, NULL)) {}\n    tft.endWrite();\n    gif.close();\n  }\n}";
+}
+syncRadius(); updateCode();
+</script>
+</body>
+</html>
