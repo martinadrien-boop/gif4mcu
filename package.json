@@ -1,16 +1,55 @@
 {
   "name": "gif4mcu",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Fit animated GIFs onto small microcontroller screens (ESP32, RP2040, Arduino): exact size, rounded corners, under a byte budget, exported as a C header. Zero dependencies.",
   "type": "module",
   "main": "./src/index.js",
   "types": "./src/index.d.ts",
-  "exports": { ".": { "types": "./src/index.d.ts", "default": "./src/index.js" } },
-  "bin": { "gif4mcu": "bin/gif4mcu.js" },
-  "files": ["src", "bin", "README.md", "LICENSE"],
-  "scripts": { "test": "node --test" },
-  "engines": { "node": ">=18" },
-  "keywords": ["gif", "esp32", "arduino", "animatedgif", "lvgl", "tft_espi", "lovyangfx", "rp2040", "microcontroller", "embedded", "display", "c-header", "progmem"],
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.js"
+    }
+  },
+  "bin": {
+    "gif4mcu": "bin/gif4mcu.js"
+  },
+  "files": [
+    "src",
+    "bin",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "gif",
+    "esp32",
+    "arduino",
+    "animatedgif",
+    "lvgl",
+    "tft_espi",
+    "lovyangfx",
+    "rp2040",
+    "microcontroller",
+    "embedded",
+    "display",
+    "c-header",
+    "progmem"
+  ],
   "license": "MIT",
-  "sideEffects": false
+  "sideEffects": false,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/martinadrien-boop/gif4mcu.git"
+  },
+  "homepage": "https://martinadrien-boop.github.io/gif4mcu/",
+  "bugs": {
+    "url": "https://github.com/martinadrien-boop/gif4mcu/issues"
+  },
+  "author": "Adrien Martin"
 }
