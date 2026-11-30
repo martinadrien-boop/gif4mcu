@@ -6,7 +6,7 @@
   "main": "./src/index.js",
   "types": "./src/index.d.ts",
   "exports": { ".": { "types": "./src/index.d.ts", "default": "./src/index.js" } },
-  "bin": { "gif4mcu": "./bin/gif4mcu.js" },
+  "bin": { "gif4mcu": "bin/gif4mcu.js" },
   "files": ["src", "bin", "README.md", "LICENSE"],
   "scripts": { "test": "node --test" },
   "engines": { "node": ">=18" },
